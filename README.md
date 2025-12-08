@@ -1,39 +1,74 @@
-# What is Town Pass?
+# 詐騙及風險網站檢測微服務
 
-Town Pass is an open-source project developed by the Taipei City Government. With the growth of smart cities, the demand for digitalization in city management and citizen services continues to rise. As we enter a new digital era, our goal is to involve citizens in the process, combining third-party expertise and innovation to make digital life in Taipei more convenient.
+## 專案簡介 / Project Overview
+本專案將原本難取得的網址相關資訊，以簡單易懂的方式公開，並提供判斷依據與詳細資料供民眾查閱。並分析常見詐騙模式並檢測網站流量與連線異常，標示主機所在地與轉向情況，協助民眾快速辨別網址是否可信，給出參考建議。
+需請法務同仁確認第三方檢測服務NordVPN是否能夠授權API使用。
 
-Town Pass is not just an application; it is an open community project. Through open-source, every citizen can participate in the ideation, development, and optimization of the application. This not only enhances citizen engagement and satisfaction but also leverages collective intelligence to continuously improve the application, making it truly serve the people. Furthermore, we hope that various municipalities can widely adopt the open-source framework of Town Pass, integrate it with their existing municipal service systems, and quickly have their own applications to enhance digital governance.
+## 系統架構 / System Architecture
+### 架構圖
+```mermaid
+---
+title: System Architecture
+---
+flowchart RL
+    whois_db[(whois db)]
+    redis[(Cache Server)]
+    front[Frontend]
+    back[Backend Server]
+    
+    User <---> front
+    front <----> redis
+    front <----> back
+    
+    subgraph backend
+        back <----> whois_db
+        back <----> ML
+        back <----> NordVPN
+    end
+```
 
-Open source is a key driver of technological progress and social development. Through open-source, Town Pass will become an ever-evolving platform, attracting developers from all backgrounds to contribute. We welcome experts to submit code, report issues, provide suggestions, and even develop new features and creative ideas, working together to perfect Town Pass as we advance toward a smart city.
+### 使用到的主要技術堆疊（Tech Stack）
 
-# Getting Started
 
-We highly recommend to read through our [document](https://tpe-guideline.web.app/en/docs/) for more detail.
+| 類別     | 使用技術/版本 | 備註 |
+| -------- | ------------- | ---- |
+| Frontend | Flutter       |      |
+| Backend Server | Python Flask |   python >= 3.11, flask == 3.1.2   |
+| Cache Server | Redis |   redis == 7.1.0   |
+| ML | RandomForest 演算法 |      |
 
-Here are some quick setup guide.
+<!-- 你好強大，hackmd大師 -->
+<!-- 欸欸欸欸
+ 我們的架構長怎樣啊-->
+<!-- 好問題  -->
+<!-- frontend 吃 backend 回傳資料，backend 會 request 檢測網站、把結果cache到redis還有跑 ML -->
+<!-- 好難我不會 -->
 
-## Requirement
+## 安裝與執行方式 / Installation & Run
+### Backend service
+```
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+### Frontend page
+請替換 page/anti_fraud/anti_fraud_view.dart 變數 _apiUrl 為後端 api 地址
+### Redis for Cache (Optional)
+建議使用 Redis 作為網站檢測結果的快取伺服器，可以有效減少伺服器所需回應時間。
 
-- [Flutter](https://docs.flutter.dev/get-started/install) or [FVM](https://fvm.app/documentation/getting-started/installation)
-- [XCode](https://developer.apple.com/xcode/) (for iOS)
-- [Android SDK](https://developer.android.com/studio/index.html) (for Android, with or without Android Studio)
+```bash
+$ redis-server
+# make sure redis server is not exposed (TODO)
+$ docker run -d -p 6379:6379 redis:latest
+```
+> https://github.com/redis/redis#getting-started
 
-## Build the Project
+## 功能說明 / Features
 
-1. Get the packages project needed:
 
-   ``` bash
-   flutter pub get
-   ```
+| 功能編號 | 功能名稱 | 簡述 | 資料來源描述 (若為政府資料) |
+| -------- | -------- | --- | -------- |
+| 4.1 |     |     |      |
 
-2. Generate additional needed dart code for the project.
 
-   ``` bash
-   flutter packages pub run build_runner build
-   ```
-
-3. You are all set now, Run the project from your IDE or the through the command line:
-
-   ``` bash
-   flutter run
-   ```
