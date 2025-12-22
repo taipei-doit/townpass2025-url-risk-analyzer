@@ -28,6 +28,86 @@ flowchart RL
     end
 ```
 
+## 系統架構流程說明
+
+### URL 檢測完整流程
+系統通過以下步驟進行 URL 的風險檢測：
+1. Frontend → Backend:
+   - 使用者於前端介面輸入需檢測的 URL，該介面以 Flutter 構建。
+   - 輸入的 URL 透過 HTTP 請求傳送至後端伺服器。
+
+2. Backend → Cache (Redis):
+   - 後端伺服器首先查詢 Redis 快取，看是否已存有該 URL 的檢測結果。
+   - 快取命中：直接從 Redis 返回結果。
+   - 快取未命中：若無儲存結果，則繼續執行以下步驟。
+
+3. Backend → WHOIS/DNS:
+   - 後端呼叫 WHOIS 資料庫與 DNS 查詢服務，獲取與 URL 關聯的域名註冊及解析資訊。
+
+4. Backend → NordVPN:
+   - 使用 NordVPN API，檢索地理位置與網路安全性相關數據進行風險分析。
+
+5. Backend → ML:
+   - 將 WHOIS、DNS 及 NordVPN 返回的資料輸入機器學習模型。
+   - 通過 Random Forest 演算法進行風險評估，產生最終檢測結果。
+
+6. 結果返回：
+   - 檢測結果儲存至 Redis 快取，以加速後續查詢。
+   - 後端伺服器最後將檢測結果返回至前端，提供給使用者。
+
+---
+
+## 架構圖補充說明
+
+### 各元件職責
+- Frontend：
+  - 使用者的互動介面，負責收集輸入的 URL 及顯示檢測結果。
+- Backend：
+  - 核心的邏輯處理模組，負責與快取、外部服務及機器學習模型互動。
+- Redis：
+  - 暫存檢測結果，以提高後續查詢的回應速度。
+- WHOIS & DNS：
+  - 提供域名註冊與 DNS 資訊，用於風險分析的基礎數據。
+- NordVPN API：
+  - 檢測 URL 的地理位置及網絡安全相關資料。
+- ML 引擎：
+  - 使用 Random Forest 演算法，進行 URL 的風險評估。
+
+### 資料流程簡述
+主要的資料流向如下：
+_使用者 → 前端 → 後端 → （快取/WHOIS/DNS/NordVPN） → 機器學習 → 返回快取 → 後端 → 前端 → 使用者_
+
+### 檢測順序圖
+以下以 Sequence Diagram 示意 URL 檢測的流程：
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant Backend
+    participant Redis
+    participant WHOIS
+    participant NordVPN
+    participant ML
+
+    User->>Frontend: 輸入 URL
+    Frontend->>Backend: 提交 URL 請求
+    Backend->>Redis: 查詢快取
+    alt 快取命中
+        Redis->>Backend: 返回檢測結果
+    else 快取未命中
+        Backend->>WHOIS: 獲取 WHOIS 資料
+        Backend->>NordVPN: 查詢地理與安全資訊
+        Backend->>ML: 進行風險評估 (WHOIS + NordVPN)
+        ML->>Backend: 返回風險評估結果
+        Backend->>Redis: 儲存檢測結果至快取
+    end
+    Backend->>Frontend: 返回檢測結果
+    Frontend->>User: 顯示檢測結果
+```
+
+---
+
 ### 使用到的主要技術堆疊（Tech Stack）
 
 
