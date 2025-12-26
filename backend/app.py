@@ -1,6 +1,8 @@
 import asyncio
 import time
 import random
+import os
+import warnings
 from flask import Flask, request, jsonify
 import whois  
 from urllib.parse import urlparse  
@@ -14,6 +16,71 @@ import ipaddress
 import geocoder
 import redis
 import json
+
+# Suppress scikit-learn warnings
+try:
+    from sklearn.exceptions import InconsistentVersionWarning
+    warnings.filterwarnings("ignore", category=InconsistentVersionWarning)
+except ImportError:
+    pass
+warnings.filterwarnings("ignore", message="X does not have valid feature names")
+
+PHISHTANK_URL = "http://data.phishtank.com/data/online-valid.json"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PHISHTANK_FILE = os.path.join(BASE_DIR, "online-valid.json")
+MODEL_FILE = os.path.join(BASE_DIR, "phishing_model.joblib")
+GOV_WHITELIST_FILE = os.path.join(BASE_DIR, "gov_whitelist.json")
+phishtank_cache = set()
+gov_whitelist = []
+
+def load_gov_whitelist():
+    global gov_whitelist
+    if os.path.exists(GOV_WHITELIST_FILE):
+        try:
+            with open(GOV_WHITELIST_FILE, 'r', encoding='utf-8') as f:
+                gov_whitelist = json.load(f)
+            print(f"Loaded {len(gov_whitelist)} government domains.")
+        except Exception as e:
+            print(f"Error loading Gov Whitelist: {e}")
+    else:
+        print("Gov Whitelist file not found.")
+
+def load_phishtank_db():
+    global phishtank_cache
+    if not os.path.exists(PHISHTANK_FILE):
+        print("PhishTank DB not found. Downloading...")
+        # Use a descriptive User-Agent as required by PhishTank terms
+        headers = {'User-Agent': 'phishtank/townpass2025-url-risk-analyzer'}
+        try:
+            response = requests.get(PHISHTANK_URL, headers=headers)
+            response.raise_for_status()
+            with open(PHISHTANK_FILE, 'wb') as f:
+                f.write(response.content)
+            print("Download complete.")
+        except Exception as e:
+            print(f"Failed to download PhishTank DB: {e}")
+            return
+
+    print("Loading PhishTank DB...")
+    try:
+        with open(PHISHTANK_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            # PhishTank JSON is a list of objects, each has a 'url' field
+            phishtank_cache = {entry['url'] for entry in data}
+            print(f"Loaded {len(phishtank_cache)} URLs from PhishTank DB.")
+    except Exception as e:
+        print(f"Error loading PhishTank DB: {e}")
+
+# Load DB on startup
+load_phishtank_db()
+load_gov_whitelist()
+
+async def check_phishtank(url: str) -> dict:
+    """Checks if the URL is in the local PhishTank database."""
+    if url in phishtank_cache:
+        return {"phishtank": "unsafe"}
+    else:
+        return {"phishtank": "safe"}
 
 app = Flask(__name__)
 r = redis.Redis(host='localhost', port=6379, db=0)
@@ -58,8 +125,9 @@ def _get_whois_data(domain: str) -> dict:
     """
     try:
         # This one call gets all the data we need
+        print(f"Performing WHOIS lookup for {domain}")
         w = whois.whois(domain)
-
+        print(w)
         # Handle empty results (some domains don't return data)
         if not w.creation_date:
             return {"country": None, "creation_date": None, "error": "No WHOIS data found"}
@@ -79,26 +147,22 @@ def _get_whois_data(domain: str) -> dict:
         # Catch errors like 'domain not found' or network issues
         return {"country": None, "creation_date": None, "error": str(e)}
 
-def check_domain_info(url: str) -> dict:
+def check_domain_info(domain: str) -> dict:
     """
     Checks domain registration date (age) and country via WHOIS.
     """
-    print(f"START: check_domain_info for {url}")
+    print(f"START: check_domain_info for {domain}")
     
     try:
-        # 1. Extract the domain from the full URL
-        # e.g., "http://www.google.com/search" -> "google.com"
-        parsed_url = urlparse(url)
-        domain = parsed_url.hostname
         if not domain:
-            raise ValueError("Could not parse domain from URL")
+            raise ValueError("Invalid domain")
         
         # Remove 'www.' if present
         if domain.startswith('www.'):
             domain = domain[4:]
     except Exception as e:
         return {
-            "test_result": f"Invalid URL format: {e}",
+            "test_result": f"Invalid Domain format: {e}",
             "is_fraud": True,
             "is_gov": False,
             "is_edu": False
@@ -108,9 +172,9 @@ def check_domain_info(url: str) -> dict:
     # This is the correct way to do this in asyncio
     whois_data = _get_whois_data(domain)
     print(whois_data)
-    is_gov = False
-    if domain.endswith("gov.tw") or domain.endswith("gov.taipei"):
-        is_gov = True
+    
+    # Government Domain Whitelist
+    is_gov = any(domain.endswith(suffix) for suffix in gov_whitelist)
         
     is_edu = False
     if domain.endswith("edu.tw"):
@@ -166,31 +230,22 @@ def check_domain_info(url: str) -> dict:
     }
 
 async def ml_testing(sample):
-    model = joblib.load("phishing_model.joblib")
+    model = joblib.load(MODEL_FILE)
     # sample = [[1, 0, 1, -1, 1, -1, 0, 1, 1, -1, ...], ...]  # 多筆測資
     y_probe = model.predict_proba(sample)   # y_probe = [[probe_of_-1, probe_of_1], ...]
     y_pred = model.predict(sample)          # y_pred  = [pred, ...]
     return y_probe
 
-async def thirdparty_testing(url):
-    # The URL for the API endpoint
-    api_url = "https://link-checker.nordvpn.com/v1/public-url-checker/check-url"
-
-    # The data to send in the request body
-    payload = {
-        "url": url
-    }
-
-    # Send the POST request with the JSON payload
-    response = requests.post(api_url, json=payload)
-    return response.json()
-
-async def ip_location_testing(url):
-    parsed_url = urlparse(url)
-    hostname = str(parsed_url.hostname)
-    ip_address = socket.gethostbyname(hostname)
-    g_ip = geocoder.ip(ip_address)
-    return g_ip.country, ip_address
+async def ip_location_testing(hostname):
+    try:
+        if not hostname:
+            return None, None
+        ip_address = socket.gethostbyname(hostname)
+        g_ip = geocoder.ip(ip_address)
+        return g_ip.country, ip_address
+    except Exception as e:
+        print(f"IP Location Error: {e}")
+        return None, None
 
 def is_redis_connected(r: redis.Redis) -> bool:
     try:
@@ -204,19 +259,25 @@ def fetch_cache(url):
         return None
     cached = r.get(url)
     if cached:
-        print("✅ 使用快取資料")
+        print("使用快取資料")
         return json.loads(cached)
     else:
         return None
     
 def save_cache(key, value):
-    # 設定快取有效期限 (例如 1 小時)
-    r.setex(key, 3600, json.dumps(value))
-    return True
+    if not is_redis_connected(r):
+        return False
+    try:
+        # 設定快取有效期限 (例如 1 小時)
+        r.setex(key, 3600, json.dumps(value))
+        return True
+    except Exception as e:
+        print(f"Redis save error: {e}")
+        return False
 
 # --- The API Endpoint ---
 
-@app.route('/test_url', methods=['POST'])
+@app.route('/', methods=['POST'])
 async def test_url():
     """
     Receives a URL, runs all fraud tests in parallel,
@@ -240,12 +301,9 @@ async def test_url():
     results = []
     start_time = time.time()
 
-    thirdparty_testing_result = await thirdparty_testing(url_to_test)
+    phishtank_result = await check_phishtank(url_to_test)
+    results.append(phishtank_result)
 
-    if thirdparty_testing_result["category"] == 1:
-        results.append({"nordVPN":"safe"})
-    else:
-        results.append({"nordVPN":"unsafe"})
     features = parse.extract_features(url_to_test)
     ml_result = await ml_testing([features])
     if ml_result[0][0] >= 0.5:
@@ -253,14 +311,24 @@ async def test_url():
     else:
         results.append({"MLtest":"safe"})
 
-    info_result = check_domain_info(url_to_test)
-    results.append(info_result)
+    # Extract hostname once for both check_domain_info and ip_location_testing
+    try:
+        parsed_url = urlparse(url_to_test)
+        hostname = parsed_url.hostname
+    except Exception:
+        hostname = None
 
+    if hostname:
+        info_result = check_domain_info(hostname)
+        results.append(info_result)
 
-    server_country, ip_address = await ip_location_testing(url_to_test)
-    if ipaddress.ip_address(ip_address):
-        results.append({"ServerLocation": server_country})
+        server_country, ip_address = await ip_location_testing(hostname)
+        if ip_address:
+            results.append({"ServerLocation": server_country})
+        else:
+            results.append({"ServerLocation": "fail to get an ip"})
     else:
+        results.append({"test_result": "Invalid URL", "is_fraud": True})
         results.append({"ServerLocation": "fail to get an ip"})
 
     
@@ -276,7 +344,6 @@ async def test_url():
         print('save cache success')
 
     return (results), 200
-    # return jsonify({}), 200
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8001, debug=True)
