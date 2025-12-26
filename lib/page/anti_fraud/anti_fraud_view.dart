@@ -39,12 +39,9 @@ class _AntiFraudViewState extends State<AntiFraudView> with TickerProviderStateM
 
   bool _isChecking = false;
 
-    // API endpoint URI
-  static const String _apiUrl = 'https://antifraud.t1nf.org/test_url'; // <- PUT_YOUR_API_ENDPOINT_HERE
-
   // Example “5-point check” messages
   final List<StepInfo> _baseSteps = [
-    StepInfo('NordVPN 檢測'),
+    StepInfo('phishtank 檢測'),
     StepInfo('ML 檢測'),
     StepInfo('網站資訊檢測'),
   ];
@@ -99,10 +96,11 @@ class _AntiFraudViewState extends State<AntiFraudView> with TickerProviderStateM
       await Future.delayed(const Duration(milliseconds: 600));
     }
 
-    final uri = Uri.parse(_apiUrl);
+    final uri = Uri.parse('http://tp_api.t1nf.org/');
     final headers = {'Content-Type': 'application/json'};
     final body = jsonEncode({'url': input});
 
+    bool _validURL = Uri.parse(input).isAbsolute;
     http.Response? response;
     dynamic parsed;
 
@@ -123,6 +121,15 @@ class _AntiFraudViewState extends State<AntiFraudView> with TickerProviderStateM
         _baseSteps[i].status = StepStatus.fail;
       }
       _list.insert(_list.length, '❗ 發生錯誤: ${e.toString()}');
+      setState(() {
+        _isChecking = false;
+      });
+      return;
+    }
+
+    if (!_validURL) {
+      for (int i = 0; i < 3; i++) _baseSteps[i].status = StepStatus.fail;
+      _list.insert(_list.length, '❗ 輸入的可能不是合法網址');
       setState(() {
         _isChecking = false;
       });
@@ -178,8 +185,8 @@ class _AntiFraudViewState extends State<AntiFraudView> with TickerProviderStateM
     // Step 0: nordVPN
     try {
       final item0 = parsed.length > 0 ? parsed[0] : null;
-      if (item0 is Map && item0.containsKey('nordVPN')) {
-        final v = item0['nordVPN']?.toString().toLowerCase() ?? '';
+      if (item0 is Map && item0.containsKey('phishtank')) {
+        final v = item0['phishtank']?.toString().toLowerCase() ?? '';
         _baseSteps[0].status = (v == 'safe') ? StepStatus.success : StepStatus.fail;
         if(v=='safe')score+=25;
       } else {
@@ -308,6 +315,8 @@ class _AntiFraudViewState extends State<AntiFraudView> with TickerProviderStateM
                 ),
               ),
               _buildInfoCard(),
+              const SizedBox(height: 30),
+              const TPText('網站查驗僅供初步參考，詳細資訊還請撥打165反詐專線', style: TPTextStyles.bodyRegular),
               // _buildScoreCard(),
             ],
           ),
