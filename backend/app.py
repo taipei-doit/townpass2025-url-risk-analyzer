@@ -83,7 +83,13 @@ async def check_phishtank(url: str) -> dict:
         return {"phishtank": "safe"}
 
 app = Flask(__name__)
-r = redis.Redis(host='localhost', port=6379, db=0)
+
+# Configuration from Environment Variables
+REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
+REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
+NORDVPN_API_KEY = os.getenv('NORDVPN_API_KEY', '') # Placeholder for future NordVPN integration
+
+r = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
 # --- Your Test Functions ---
 # These are async functions. We use asyncio.sleep to simulate
 # a network call (like to an external API or a database).
@@ -346,4 +352,5 @@ async def test_url():
     return (results), 200
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8001, debug=True)
+    port = int(os.environ.get("PORT", 8001))
+    app.run(host='0.0.0.0', port=port, debug=True)
