@@ -3,8 +3,6 @@
 ## 專案簡介 / Project Overview
 本專案將原本難取得的網址相關資訊，以簡單易懂的方式公開，並提供判斷依據與詳細資料供民眾查閱。並分析常見詐騙模式並檢測網站流量與連線異常，標示主機所在地與轉向情況，協助民眾快速辨別網址是否可信，給出參考建議。
 
-需請法務同仁確認第三方檢測服務NordVPN是否能夠授權API使用。
-
 ## 系統架構 / System Architecture
 ### 架構圖
 ```mermaid
@@ -24,7 +22,7 @@ flowchart RL
         back <----> redis
         back <----> whois_db
         back <----> ML
-        back <----> NordVPN
+        back <----> local database query (phishtank)
     end
 ```
 
@@ -44,11 +42,11 @@ flowchart RL
 3. Backend → WHOIS/DNS:
    - 後端呼叫 WHOIS 資料庫與 DNS 查詢服務，獲取與 URL 關聯的域名註冊及解析資訊。
 
-4. Backend → NordVPN:
-   - 使用 NordVPN API，檢索地理位置與網路安全性相關數據進行風險分析。
+4. Backend → phishtank:
+   - 使用 phishtank database，檢索已經驗證之釣魚網站。
 
 5. Backend → ML:
-   - 將 WHOIS、DNS 及 NordVPN 返回的資料輸入機器學習模型。
+   - 將 WHOIS、DNS 返回的資料輸入機器學習模型。
    - 通過 Random Forest 演算法進行風險評估，產生最終檢測結果。
 
 6. 結果返回：
@@ -68,14 +66,14 @@ flowchart RL
   - 暫存檢測結果，以提高後續查詢的回應速度。
 - WHOIS & DNS：
   - 提供域名註冊與 DNS 資訊，用於風險分析的基礎數據。
-- NordVPN API：
+- phishtank database 本地資料庫比對：
   - 檢測 URL 的地理位置及網絡安全相關資料。
 - ML 引擎：
   - 使用 Random Forest 演算法，進行 URL 的風險評估。
 
 ### 資料流程簡述
 主要的資料流向如下：
-_使用者 → 前端 → 後端 → （快取/WHOIS/DNS/NordVPN） → 機器學習 → 返回快取 → 後端 → 前端 → 使用者_
+_使用者 → 前端 → 後端 → （快取/WHOIS/DNS/phishtank） → 機器學習 → 返回快取 → 後端 → 前端 → 使用者_
 
 ### 檢測順序圖
 以下以 Sequence Diagram 示意 URL 檢測的流程：
@@ -87,7 +85,7 @@ sequenceDiagram
     participant Backend
     participant Redis
     participant WHOIS
-    participant NordVPN
+    participant phishtank
     participant ML
 
     User->>Frontend: 輸入 URL
@@ -97,8 +95,8 @@ sequenceDiagram
         Redis->>Backend: 返回檢測結果
     else 快取未命中
         Backend->>WHOIS: 獲取 WHOIS 資料
-        Backend->>NordVPN: 查詢地理與安全資訊
-        Backend->>ML: 進行風險評估 (WHOIS + NordVPN)
+        Backend->>phishtank: 查詢已確認的釣魚網頁
+        Backend->>ML: 進行風險評估 
         ML->>Backend: 返回風險評估結果
         Backend->>Redis: 儲存檢測結果至快取
     end
@@ -115,7 +113,7 @@ sequenceDiagram
 
 | Key | Value |
 | --- | ----- |
-| https://example.com | `[{"nordVPN":"safe"},{"MLtest":"safe"},{"domain_age_days":9500,"registrar":"IANA","is_new_domain":false},{"ServerLocation":"United States"}]` |
+| https://example.com | `[{"phishtank":"safe"},{"MLtest":"safe"},{"domain_age_days":9500,"registrar":"IANA","is_new_domain":false},{"ServerLocation":"United States"}]` |
 
 #### TTL (Time to Live)
 
@@ -189,6 +187,6 @@ redis-server redis.conf &
 
 | 功能編號 | 功能名稱 | 簡述 | 資料來源描述 |
 | -------- | -------- | --- | -------- |
-| 1 | URL 風險檢測 | 透過機器學習模型、whois 資料庫和第三方檢測服務 NordVPN Link Checker 判斷 URL 的風險，並給出安全建議。 | 無使用政府資料 |
+| 1 | URL 風險檢測 | 透過機器學習模型、whois 資料庫和第三方檢測服務 phishtank資料庫比對 判斷 URL 的風險，並給出安全建議。 | 無使用政府資料 |
 
 
