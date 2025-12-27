@@ -142,13 +142,16 @@ Cache 命中與未命中流程參閱「系統架構流程說明」的「URL 檢�
 | Cache Server | Redis |   redis == 7.1.0   |
 | Machine Learning | Random Forest 演算法 |      |
 
+## 後端詳細規格
+- [API 參考文件 (API Reference)](backend/API_REFERENCE.md)
+- [部署指南 (Deployment Guide)](backend/DEPLOYMENT.md)
+
 ## 安裝與執行方式 / Installation & Run
 ### Backend service
 ```
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
+cd backend
+docker build -t townpass-backend .
+docker run -d -p 8001:8001 -e REDIS_HOST=host.docker.internal townpass-backend
 ```
 ### Frontend page
 請替換 page/anti_fraud/anti_fraud_view.dart 變數 _apiUrl 為後端 api 地址。
