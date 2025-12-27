@@ -59,7 +59,7 @@
 **欄位描述:**
 
 1.  **PhishTank 檢查**:
-    *   `phishtank`: `"safe"` (安全) 或 `"unsafe"` (不安全)。檢查 URL 是否存在於 PhishTank 資料庫中。
+    *   `phishtank`: `"safe"` (安全) 或 `"unsafe"` (不安全)。檢查 URL 是否存在於 PhishTank 資料庫中。此資料庫目前每日更新，可以視需求調整更新頻率。
 
 2.  **機器學習檢查**:
     *   `MLtest`: `"safe"` (安全) 或 `"unsafe"` (不安全)。使用機器學習模型根據 URL 特徵預測網路釣魚機率。
