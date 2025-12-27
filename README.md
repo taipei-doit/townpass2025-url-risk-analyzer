@@ -7,23 +7,28 @@
 ### 架構圖
 ```mermaid
 ---
-title: System Architecture
----
-flowchart RL
-    whois_db[(whois db)]
-    redis[(Cache Server)]
+flowchart LR
+    %% Nodes
+    User([User])
     front[Frontend]
     back[Backend Server]
-    
-    User <---> front
-    front <----> back
-    
-    subgraph backend
-        back <----> redis
-        back <----> whois_db
-        back <----> ML
-        back <----> local database query (phishtank)
+
+    subgraph Data_Layer [Data & Processing]
+        direction TB
+        redis[(Redis Cache)]
+        whois[(Whois DB)]
+        ml{{ML Model}}
+        phishtank[(Phishtank DB)]
     end
+
+    %% Edge Connections
+    User <--> front
+    front <--> back
+    
+    back <--> redis
+    back <--> whois
+    back <--> ml
+    back <--> phishtank
 ```
 
 ## 系統架構流程說明
