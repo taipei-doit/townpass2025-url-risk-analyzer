@@ -6,7 +6,6 @@
 ## 系統架構 / System Architecture
 ### 架構圖
 ```mermaid
----
 flowchart LR
     %% Nodes
     User([User])
