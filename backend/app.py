@@ -47,9 +47,18 @@ def load_gov_whitelist():
 
 def load_phishtank_db():
     global phishtank_cache
-    if not os.path.exists(PHISHTANK_FILE):
-        print("PhishTank DB not found. Downloading...")
-        # Use a descriptive User-Agent as required by PhishTank terms
+    
+    # Check if file exists and get its modification time
+    needs_download = True
+    if os.path.exists(PHISHTANK_FILE):
+        file_mtime = os.path.getmtime(PHISHTANK_FILE)
+        file_age_seconds = time.time() - file_mtime
+        # If file is less than 24 hours old, skip download
+        if file_age_seconds < 86400:  # 86400 seconds = 24 hours
+            needs_download = False
+    
+    if needs_download:
+        print("Downloading PhishTank DB...")
         headers = {'User-Agent': 'phishtank/townpass2025-url-risk-analyzer'}
         try:
             response = requests.get(PHISHTANK_URL, headers=headers)
@@ -65,7 +74,6 @@ def load_phishtank_db():
     try:
         with open(PHISHTANK_FILE, 'r', encoding='utf-8') as f:
             data = json.load(f)
-            # PhishTank JSON is a list of objects, each has a 'url' field
             phishtank_cache = {entry['url'] for entry in data}
             print(f"Loaded {len(phishtank_cache)} URLs from PhishTank DB.")
     except Exception as e:
@@ -87,7 +95,6 @@ app = Flask(__name__)
 # Configuration from Environment Variables
 REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
 REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
-NORDVPN_API_KEY = os.getenv('NORDVPN_API_KEY', '') # Placeholder for future NordVPN integration
 
 r = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
 # --- Your Test Functions ---
