@@ -132,16 +132,21 @@ Cache 命中與未命中流程參閱「系統架構流程說明」的「URL 檢�
 
 每次的 URL 檢測需要進行 DNS 查詢、外部 API 存取、網頁請求及機器學習模型推論等步驟，使用者從發出檢測請求至收到 backend 回傳之檢測結果，受到外部 API、網頁回應及模型推論等時長影響，可能需要等待 5 秒以上的回應時長。透過將 Redis 作為 cache 伺服器，可以將回應時長縮短至 1 秒內。
 
-### Machine Learning
+### Machine Learning 模型詳細規格
 機器學習採用 RandomForest 模型，模型的參數設定如下
 
 - n_estimators=200,
+    - 使用 200 顆決策樹
 - max_depth=None,
+    - 不限制樹的最大深度
 - n_jobs=-1,
+    - 使用電腦所有 CPU 進行平行運算
 - random_state=42,
+    - 隨機樹種子，確保每次的執行結果都一樣
 - class_weight="balanced"
+    - 模型會自動根據輸入資料計算權重，給予數量較少的類別較高的權重
 
-資料集來至開源的[UC Irvine Machine Learning Repository](https://archive.ics.uci.edu/dataset/327/phishing+websites)。訓練時使用的特徵包含
+資料集來自開源的[UC Irvine Machine Learning Repository](https://archive.ics.uci.edu/dataset/327/phishing+websites)。訓練時使用的特徵包含
 
 - having_IP_Address
 - URL_Length
