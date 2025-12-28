@@ -85,3 +85,7 @@
   "error": "Missing 'url' in request body"
 }
 ```
+
+#### 錯誤處理
+- 若 WHOIS、Phishtank、ML API 訪問失敗後端會回傳對應的錯誤訊息到前端；前端則會預設顯示無法訪問的 API 結果為不安全
+- 若 Redis 不可用，則會繼續訪問 WHOIS、Phishtank、ML 的 API 
