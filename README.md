@@ -73,7 +73,7 @@ flowchart LR
 - phishtank database 本地資料庫比對：
   - 檢測 URL 的地理位置及網絡安全相關資料。
 - ML 引擎：
-  - 使用 Random Forest 演算法，進行 URL 的風險評估。
+  - 利用訓練後的機器學習模型進行 URL 的風險評估。
 
 ### 資料流程簡述
 主要的資料流向如下：
@@ -131,6 +131,66 @@ Cache 命中與未命中流程參閱「系統架構流程說明」的「URL 檢�
 #### 使用 Cache 的目的
 
 每次的 URL 檢測需要進行 DNS 查詢、外部 API 存取、網頁請求及機器學習模型推論等步驟，使用者從發出檢測請求至收到 backend 回傳之檢測結果，受到外部 API、網頁回應及模型推論等時長影響，可能需要等待 5 秒以上的回應時長。透過將 Redis 作為 cache 伺服器，可以將回應時長縮短至 1 秒內。
+
+### Machine Learning
+機器學習採用 RandomForest 模型，模型的參數設定如下
+
+- n_estimators=200,
+- max_depth=None,
+- n_jobs=-1,
+- random_state=42,
+- class_weight="balanced"
+
+資料集來至開源的[UC Irvine Machine Learning Repository](https://archive.ics.uci.edu/dataset/327/phishing+websites)。訓練時使用的特徵包含
+
+- having_IP_Address
+- URL_Length
+- Shortining_Service
+- having_At_Symbol
+- double_slash_redirecting
+- Prefix_Suffix1
+- having_Sub_Domain
+- SSLfinal_State
+- Domain_registeration_length
+- Favicon
+- port
+- HTTPS_token
+- Request_URL
+- URL_of_Anchor
+- Links_in_tags
+- SFH
+- Submitting_to_email
+- Abnormal_URL
+- Redirect
+- on_mouseover
+- RightClick
+- popUpWidnow
+- Iframe
+- age_of_domain
+- DNSRecord
+
+詳細參數的定義，請參考[開源資料集](https://archive.ics.uci.edu/static/public/327/phishing+websites.zip)下載後提供的說明文件 `Phishing Websites Features.docx`
+
+模型放置在 `backend\Training Dataset.arff` 路徑，載入模型僅需執行下面指令 
+
+```python
+import joblib
+model = joblib.load("phishing_model.joblib")
+```
+
+使用模型進行預測的程式範例
+
+```python
+# model 為載入後的模型
+# sample 一次可以放多個 url 的 features 的格式為 [ [feat1, feat2, ...], [feat1, feat2, ...] ]
+# y_probe 為模型預測結果，格式為 [[不是釣魚網址的機率,是釣魚網址的機率], [不是釣魚網址的機率,是釣魚網址的機率], ...]
+y_probe = model.predict_proba(sample)
+```
+
+在我們使用的測試集中，我們的模型表現 accuracy 為 0.9534147444595206
+
+當模型輸出是釣魚網址的機率大於 50% 我們就判定為 unsafe，反之為 safe，如果預測為 safe，前端計算的 score 增加 25 分。
+
 
 ### 使用到的主要技術堆疊（Tech Stack）
 
