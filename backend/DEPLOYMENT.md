@@ -70,6 +70,22 @@ pip install gunicorn
 gunicorn --bind 0.0.0.0:8001 app:app
 ```
 
+### Redis
+
+`執行容器` 章節已經透過 Redis 官方映像檔建立對應容器。如果需要使用非 Docker 的 Redis，請參考 [Redis 官方文件](https://github.com/redis/redis?tab=readme-ov-file#getting-started) 進行安裝與設定。
+
+安裝後之參考啟動指令：
+
+```bash
+redis-server &
+```
+
+或著建立獨立的 Redis Docker 容器：
+
+```bash
+docker run -d --name redis-server -p 6379:6379 redis
+```
+
 ### 建議架構
 
 1.  **反向代理 (Nginx/Traefik)**：處理 SSL 終止並將請求轉發到後端容器。

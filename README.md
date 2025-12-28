@@ -59,6 +59,9 @@ flowchart LR
 
 ---
 
+### 快取不可用情況
+若 Redis 快取不可用，系統將跳過快取查詢步驟，直接進行 WHOIS、DNS、phishtank 及機器學習模型的檢測流程。
+
 ## 架構圖補充說明
 
 ### 各元件職責
@@ -216,6 +219,7 @@ y_probe = model.predict_proba(sample)
 ```
 cd backend
 docker build -t townpass-backend .
+# assuming Redis is running at localhost:6379, for full deployment guide see backend/DEPLOYMENT.md (including Redis, network and backend setup)
 docker run -d -p 8001:8001 -e REDIS_HOST=host.docker.internal townpass-backend
 ```
 ### Frontend page
@@ -236,23 +240,6 @@ docker run -d -p 8001:8001 -e REDIS_HOST=host.docker.internal townpass-backend
 - [x] 新增免責聲明
 - [x] 優化一些交互邏輯
 - [ ] 替換分數為較好的抽象化指標
-
-### Redis for Cache (Optional)
-建議使用 Redis 作為網站檢測結果的快取伺服器，可以有效減少伺服器所需回應時間。
-
-app.py 當中的程式碼預設 Redis 及 backend 伺服器部屬於同一主機，並且可透過 localhost 進行存取。
-
-啟用 Redis：
-
-```bash
-# Recommended, run the official Redis Docker image.
-docker run -d -p 127.0.0.1:6379:6379 redis:latest
-# Download and run Redis local, check the reference link for way to download
-# Bind 127.0.0.1 to limit the network access for localhost only.
-echo "bind 127.0.0.1" > redis.conf
-redis-server redis.conf &
-```
-> https://github.com/redis/redis#getting-started
 
 ## 功能說明 / Features
 
