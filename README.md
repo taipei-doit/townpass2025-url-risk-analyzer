@@ -148,31 +148,31 @@ Cache 命中與未命中流程參閱「系統架構流程說明」的「URL 檢�
 
 資料集來自開源的[UC Irvine Machine Learning Repository](https://archive.ics.uci.edu/dataset/327/phishing+websites)。訓練時使用的特徵包含
 
-- having_IP_Address
-- URL_Length
-- Shortining_Service
-- having_At_Symbol
-- double_slash_redirecting
-- Prefix_Suffix1
-- having_Sub_Domain
-- SSLfinal_State
-- Domain_registeration_length
-- Favicon
-- port
-- HTTPS_token
-- Request_URL
-- URL_of_Anchor
-- Links_in_tags
-- SFH
-- Submitting_to_email
-- Abnormal_URL
-- Redirect
-- on_mouseover
-- RightClick
-- popUpWidnow
-- Iframe
-- age_of_domain
-- DNSRecord
+- **having_IP_Address**: url domain 部分是否為 ip 格式 (ex. 140.115.41.42)
+- **URL_Length**: url 的長度
+- **Shortining_Service**: url 是否為縮網址
+- **having_At_Symbol**: url 中是否含有 `@` 符號
+- **double_slash_redirecting**: 是否使用 `//` redirect
+- **Prefix_Suffix1**: domain 中有沒有使用符號 `-`
+- **having_Sub_Domain**: sub domain 的數量
+- **SSLfinal_State**: 網站有沒有使用 https、https 憑證的取得時長
+- **Domain_registeration_length**: domain 名稱的註冊時間
+- **Favicon**: 網站 icon 的來源 domain 是否和 url 的 domain 相同
+- **port**: 特定 port 的狀態為開啟/關閉
+- **HTTPS_token**: domain 出現字串 http
+- **Request_URL**: 網頁內部各個資源的連結不和網頁 domain 相同的比例
+- **URL_of_Anchor**: tag `<a>` 中的 url 和本身 domain 不同的比例
+- **Links_in_tags**: `<Meta>`、`<script>` 和 `<link>` 和網頁本身同 domain 的比例
+- **SFH**: Server Form Handler 包含空字串或 `about:blank`
+- **Submitting_to_email**: 使用 `mail()` 或 `mailto` 處理使用者提交表單中的個人資訊
+- **Abnormal_URL**: host 名稱不在 url 中
+- **Redirect**: redirect 的次數
+- **on_mouseover**: 是否用 onMouseOver 來更改 status bar
+- **RightClick**: 有沒有禁止使用右鍵
+- **popUpWidnow**: 是否有彈出對話框要修使用者輸入個人資訊
+- **Iframe**: 有沒有使用 iframe 這個 tag
+- **age_of_domain**: domain 的擁有時間
+- **DNSRecord**: domain 是否有 DNS record
 
 詳細參數的定義，請參考[開源資料集](https://archive.ics.uci.edu/static/public/327/phishing+websites.zip)下載後提供的說明文件 `Phishing Websites Features.docx`
 
