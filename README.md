@@ -114,26 +114,21 @@ sequenceDiagram
 ---
 
 ### Cache 策略說明
-#### Cache 內容
 
-每一筆 cache 資料以檢測 URL 作為 key，以檢測結果 (JSON 格式的字串) 作為對應的 value 儲存。下方為 cache 資料的範例：
+每一筆 cache 資料以檢測 URL 作為 key，將檢測結果從 JSON 格式轉換至字串後，作為對應的 value 儲存。下方為 cache 資料的範例：
 
 | Key | Value |
 | --- | ----- |
 | https://example.com | `[{"phishtank":"safe"},{"MLtest":"safe"},{"domain_age_days":9500,"registrar":"IANA","is_new_domain":false},{"ServerLocation":"United States"}]` |
 
-#### TTL (Time to Live)
-
-每一筆 cache 資料預設存在時間為一個小時，可透過修改 app.py 當中的 save_cache 函式修改資料存在時長。
-TTL 可視實際使用狀況進行調整。
-
-#### 命中與未命中流程
+每一筆 cache 資料預設存在時間為 1 小時，可透過修改 backend/app.py 當中的 save_cache 函式修改資料存在時長。
+Cache 存在時間可視實際服務使用多寡狀況進行調整，例如在服務用量大的情形，可以適當增長存在時間，以減輕服務後端檢測壓力。但不建議設定長於 1 天，因為同一個 domain 對應到的網站可能改變 (改變頻率取決於服務供應商)。
 
 Cache 命中與未命中流程參閱「系統架構流程說明」的「URL 檢測完整流程」章節。
 
 #### 使用 Cache 的目的
 
-每次的 URL 檢測需要進行 DNS 查詢、外部 API 存取、網頁請求及機器學習模型推論等步驟，使用者從發出檢測請求至收到 backend 回傳之檢測結果，受到外部 API、網頁回應及模型推論等時長影響，可能需要等待 5 秒以上的回應時長。透過將 Redis 作為 cache 伺服器，可以將回應時長縮短至 1 秒內。
+每次的 URL 檢測需要進行 DNS 查詢、網站請求及機器學習模型推論等步驟，使用者從發出檢測請求至收到 backend 回傳之檢測結果，受到網站回應及模型推論等時長影響，可能需要等待 5 秒以上的回應時長。透過將 Redis 作為 cache 伺服器，可以將回應時長縮短至 1 秒內。
 
 ### Machine Learning 模型詳細規格
 機器學習採用 RandomForest 模型，模型的參數設定如下
