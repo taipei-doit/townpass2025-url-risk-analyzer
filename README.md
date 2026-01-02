@@ -215,7 +215,7 @@ docker build -t townpass-backend .
 docker run -d -p 8001:8001 -e REDIS_HOST=host.docker.internal townpass-backend
 ```
 ### Frontend page
-請替換 page/anti_fraud/anti_fraud_view.dart 變數 _apiUrl 為後端 api 地址。
+請將 lib/page/anti_fraud/anti_fraud_view.dart中 uri = Uri.parse({backend_api_service})的 `backend_api_service` 替換為後端 api 地址。
 
 目前分數的邏輯為 第一層檢測(phishing)通過後會(+25)；第二層檢測(ML)通過後會(+25)；第三層檢測若為政府或學術網站則會無條件設為滿分(100)，此層亦會再次分析是否為釣魚網站，若安全則(+35)。  
 因此，普通安全網站最高分數為85分，而政府及學術網站為100分。  
